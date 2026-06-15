@@ -9,6 +9,8 @@ import (
 
 	"github.com/gleb1600/provisioner-service/internal/config"
 	"github.com/gleb1600/provisioner-service/internal/kafka"
+
+	kafkago "github.com/segmentio/kafka-go"
 )
 
 func main() {
@@ -23,6 +25,10 @@ func main() {
 	producer := kafka.NewProducer(cfg.KafkaBrokers, cfg.KafkaEventsTopic)
 	defer producer.Close()
 
+	if err := ensureTopic(cfg.KafkaBrokers[0], cfg.KafkaCommandsTopic); err != nil {
+		log.Printf("topic ensure warning: %v", err)
+	}
+
 	consumer := kafka.NewConsumer(cfg.KafkaBrokers, cfg.KafkaCommandsTopic, cfg.KafkaGroupID, producer)
 	defer consumer.Close()
 
@@ -36,4 +42,18 @@ func main() {
 
 	log.Println("shutting down...")
 	cancel()
+}
+
+func ensureTopic(broker, topic string) error {
+	conn, err := kafkago.Dial("tcp", broker)
+	if err != nil {
+		return err
+	}
+	defer conn.Close()
+
+	return conn.CreateTopics(kafkago.TopicConfig{
+		Topic:             topic,
+		NumPartitions:     3,
+		ReplicationFactor: 1,
+	})
 }
