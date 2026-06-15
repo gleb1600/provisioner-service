@@ -1,0 +1,15 @@
+services:
+  app:
+    build: .
+    container_name: provisioner_service_app
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      KAFKA_BROKERS: kafka:9092
+    networks: [backend]
+
+networks:
+  backend:
+    external: true
+    name: proj_network_backend
