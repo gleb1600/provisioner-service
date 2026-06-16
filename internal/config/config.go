@@ -8,10 +8,12 @@ import (
 )
 
 type Config struct {
-	KafkaBrokers       []string `env:"KAFKA_BROKERS,required"`
-	KafkaGroupID       string   `env:"KAFKA_GROUP_ID,required"`
-	KafkaCommandsTopic string   `env:"KAFKA_COMMANDS_TOPIC,required"`
-	KafkaEventsTopic   string   `env:"KAFKA_EVENTS_TOPIC,required"`
+	KafkaBrokers           []string `env:"KAFKA_BROKERS,required"`
+	KafkaGroupID           string   `env:"KAFKA_GROUP_ID,required"`
+	KafkaVMCommandsTopic   string   `env:"KAFKA_VM_COMMANDS_TOPIC,required"`
+	KafkaVMEventsTopic     string   `env:"KAFKA_VM_EVENTS_TOPIC,required"`
+	KafkaDiskCommandsTopic string   `env:"KAFKA_DISK_COMMANDS_TOPIC,required"`
+	KafkaDiskEventsTopic   string   `env:"KAFKA_DISK_EVENTS_TOPIC,required"`
 }
 
 func Load() (*Config, error) {

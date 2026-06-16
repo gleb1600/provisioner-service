@@ -22,19 +22,32 @@ func main() {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	producer := kafka.NewProducer(cfg.KafkaBrokers, cfg.KafkaEventsTopic)
-	defer producer.Close()
+	vmProducer := kafka.NewProducer(cfg.KafkaBrokers, cfg.KafkaVMEventsTopic)
+	defer vmProducer.Close()
 
-	if err := ensureTopic(cfg.KafkaBrokers[0], cfg.KafkaCommandsTopic); err != nil {
+	diskProducer := kafka.NewProducer(cfg.KafkaBrokers, cfg.KafkaDiskEventsTopic)
+	defer diskProducer.Close()
+
+	if err := ensureTopic(cfg.KafkaBrokers[0], cfg.KafkaVMCommandsTopic); err != nil {
 		log.Printf("topic ensure warning: %v", err)
 	}
 
-	consumer := kafka.NewConsumer(cfg.KafkaBrokers, cfg.KafkaCommandsTopic, cfg.KafkaGroupID, producer)
-	defer consumer.Close()
+	if err := ensureTopic(cfg.KafkaBrokers[0], cfg.KafkaDiskCommandsTopic); err != nil {
+		log.Printf("topic ensure warning: %v", err)
+	}
 
-	log.Printf("started: consuming %s, publishing %s", cfg.KafkaCommandsTopic, cfg.KafkaEventsTopic)
+	vmConsumer := kafka.NewConsumer(cfg.KafkaBrokers, cfg.KafkaVMCommandsTopic, cfg.KafkaGroupID, vmProducer, kafka.VMHandler)
+	defer vmConsumer.Close()
 
-	go consumer.Run(ctx)
+	log.Printf("started: consuming %s, publishing %s", cfg.KafkaVMCommandsTopic, cfg.KafkaVMEventsTopic)
+
+	diskConsumer := kafka.NewConsumer(cfg.KafkaBrokers, cfg.KafkaDiskCommandsTopic, cfg.KafkaGroupID, diskProducer, kafka.DiskHandler)
+	defer diskConsumer.Close()
+
+	log.Printf("started: consuming %s, publishing %s", cfg.KafkaDiskCommandsTopic, cfg.KafkaDiskEventsTopic)
+
+	go vmConsumer.Run(ctx)
+	go diskConsumer.Run(ctx)
 
 	stop := make(chan os.Signal, 1)
 	signal.Notify(stop, os.Interrupt, syscall.SIGTERM)
